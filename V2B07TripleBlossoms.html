@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Health Dashboard</title>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: #f4f6fb;
+}
+
+.container {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 20px;
+  padding: 20px;
+}
+
+.card {
+  background: white;
+  border-radius: 18px;
+  padding: 20px;
+  box-shadow: 0 10px 25px rgba(0,0,0,0.08);
+  transition: 0.3s;
+}
+
+.card:hover {
+  transform: translateY(-5px) scale(1.02);
+}
+
+.long {
+  grid-column: span 2;
+}
+
+/* GRAPH CARD */
+.graph-card {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.graph-card canvas {
+  width: 120px !important;
+  height: 80px !important;
+}
+
+/* CIRCLE */
+.circle {
+  width: 110px;
+  height: 110px;
+  border-radius: 50%;
+  margin: 10px auto;
+  background: conic-gradient(#4caf50 75%, #ddd 0%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: bold;
+}
+
+/* BARS */
+.bar {
+  width: 100%;
+  height: 10px;
+  background: #ddd;
+  border-radius: 10px;
+  margin-top: 10px;
+}
+
+.fill {
+  height: 100%;
+  border-radius: 10px;
+}
+
+.water { width: 62%; background: #2196f3; }
+.calories { width: 40%; background: #ff5722; }
+
+/* HEART */
+.heart {
+  font-size: 35px;
+  animation: pulse 1.5s infinite;
+}
+
+@keyframes pulse {
+  50% { transform: scale(1.2); }
+}
+
+/* MODAL */
+.modal {
+  position: fixed;
+  inset: 0;
+  display: none;
+  backdrop-filter: blur(10px);
+  background: rgba(255,255,255,0.2);
+}
+
+.modal-box {
+  width: 300px;
+  margin: 120px auto;
+  padding: 20px;
+  border-radius: 15px;
+  background: rgba(255,255,255,0.3);
+  backdrop-filter: blur(15px);
+}
+
+/* 🔴 WARNINGS */
+.warning {
+  background: linear-gradient(135deg, #ff4d4d, #ff944d);
+  color: white;
+}
+
+.warning ul {
+  padding-left: 20px;
+}
+
+/* 🟢 REWARDS */
+.rewards {
+  background: linear-gradient(135deg, #00c853, #64dd17);
+  color: white;
+}
+
+.badge {
+  display: inline-block;
+  background: rgba(255,255,255,0.2);
+  padding: 8px 12px;
+  margin: 5px;
+  border-radius: 20px;
+}
+
+/* INPUT */
+textarea {
+  width: 100%;
+  height: 100px;
+  margin-top: 10px;
+  border-radius: 10px;
+  border: none;
+  padding: 10px;
+}
+
+button {
+  margin-top: 10px;
+  padding: 10px;
+  border: none;
+  border-radius: 10px;
+  background: #4caf50;
+  color: white;
+  cursor: pointer;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+  <!-- EXISTING CARDS (UNCHANGED) -->
+  <div class="card">
+    <h3>👣 Steps</h3>
+    <div class="circle">75%</div>
+    <p><b>9,000 / 12,000</b></p>
+    <p>Distance: 7.2 km</p>
+  </div>
+
+  <div class="card" onclick="openModal()">
+    <h3>🥗 Food Intake</h3>
+    <p>Click to log food</p>
+    <div class="bar"><div class="fill water"></div></div>
+    <p>💧 2.5L / 4L</p>
+  </div>
+
+  <div class="card">
+    <h3>🔥 Calories Burnt</h3>
+    <p><b>200 / 500 kcal</b></p>
+    <div class="bar"><div class="fill calories"></div></div>
+  </div>
+
+  <div class="card">
+    <h3>❤️ Heart Rate</h3>
+    <div class="heart">❤️</div>
+    <p id="hr"></p>
+  </div>
+
+  <div class="card long">
+    <h3>🏃 Exercise To-Do</h3>
+    <ul>
+      <li>✔️ Walking</li>
+      <li>✔️ Stretching</li>
+      <li>✔️ Push-ups</li>
+    </ul>
+  </div>
+
+  <div class="card long">
+    <h3>🥤 Food Suggestions</h3>
+    <ul>
+      <li>✔️ Juice</li>
+      <li>✔️ Multivitamin</li>
+      <li>✔️ Nuts</li>
+      <li>✔️ Fruits</li>
+    </ul>
+  </div>
+
+  <!-- GRAPH CARDS -->
+  <div class="card graph-card">
+    <div><h4>💉 Blood Pressure</h4><p>Improving</p></div>
+    <canvas id="bpChart"></canvas>
+  </div>
+
+  <div class="card graph-card">
+    <div><h4>⚖️ Weight Loss</h4><p>-2 kg</p></div>
+    <canvas id="weightChart"></canvas>
+  </div>
+
+  <div class="card graph-card">
+    <div><h4>❤️ Heart Control</h4><p>Stable</p></div>
+    <canvas id="hrChart"></canvas>
+  </div>
+
+  <div class="card graph-card">
+    <div><h4>📅 Consistency</h4><p>5 Day Streak</p></div>
+    <canvas id="consistencyChart"></canvas>
+  </div>
+
+  <!-- 🔴 WARNINGS -->
+  <div class="card long warning">
+    <h3>⚠️ Health Alerts</h3>
+    <ul>
+      <li>High heart rate detected yesterday</li>
+      <li>Water intake below target</li>
+      <li>Low activity level today</li>
+    </ul>
+  </div>
+
+  <!-- 🟢 REWARDS -->
+  <div class="card long rewards">
+    <h3>🎉 Rewards & Achievements</h3>
+    <div class="badge">🔥 5-Day Streak</div>
+    <div class="badge">👣 10K Steps Badge</div>
+    <div class="badge">💧 Hydration Pro</div>
+    <p>Keep going! You're improving 💪</p>
+  </div>
+
+</div>
+
+<!-- MODAL -->
+<div class="modal" id="modal">
+  <div class="modal-box">
+    <h3>Enter Food</h3>
+    <textarea placeholder="What did you eat today?"></textarea>
+    <button onclick="closeModal()">Save</button>
+  </div>
+</div>
+
+<script>
+// Heart rate
+document.getElementById("hr").innerText =
+  Math.floor(Math.random() * (100 - 60) + 60) + " bpm";
+
+// Modal
+function openModal() {
+  document.getElementById("modal").style.display = "block";
+}
+function closeModal() {
+  document.getElementById("modal").style.display = "none";
+}
+
+// Charts
+function createChart(id) {
+  new Chart(document.getElementById(id), {
+    type: 'line',
+    data: {
+      labels: ['Mon','Tue','Wed','Thu','Fri'],
+      datasets: [{
+        data: [60, 65, 70, 68, 72],
+        tension: 0.4
+      }]
+    },
+    options: {
+      plugins: { legend: { display: false } },
+      scales: { x: { display: false }, y: { display: false } }
+    }
+  });
+}
+
+createChart("bpChart");
+createChart("weightChart");
+createChart("hrChart");
+createChart("consistencyChart");
+</script>
+
+</body>
+</html>
